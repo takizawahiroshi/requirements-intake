@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>要件定義シート ─ アプリ設計入力フォーム</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0D0D0D;
+    --surface: #161616;
+    --surface2: #1E1E1E;
+    --border: rgba(255,255,255,0.08);
+    --border-focus: rgba(255,255,255,0.3);
+    --cream: #F0EDE6;
+    --muted: #888;
+    --accent: #E8C547;
+    --accent2: #4FC08D;
+    --accent3: #E87B47;
+    --red: #E85C47;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .top-bar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,13,13,0.95);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .top-bar-title {
+    font-size: 13px; letter-spacing: 0.1em;
+    color: var(--muted); text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+  }
+  .step-indicator {
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+  }
+  .step-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    transition: background 0.3s;
+  }
+  .step-dot.done { background: var(--accent2); }
+  .step-dot.active { background: var(--accent); width: 20px; border-radius: 4px; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-track {
+    height: 2px; background: rgba(255,255,255,0.06);
+    position: sticky; top: 49px; z-index: 99;
+  }
+  .progress-fill {
+    height: 100%; background: var(--accent);
+    transition: width 0.4s ease;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 56px 24px 40px;
+    max-width: 720px; margin: 0 auto;
+  }
+  .hero-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .hero h1 {
+    font-size: 28px; font-weight: 700;
+    line-height: 1.3; letter-spacing: -0.02em;
+    margin-bottom: 14px;
+  }
+  .hero h1 em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero-desc {
+    color: var(--muted); font-size: 13px; line-height: 1.8;
+    border-left: 2px solid rgba(255,255,255,0.08);
+    padding-left: 14px;
+  }
+
+  /* ── MAIN ── */
+  .main { max-width: 720px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* Section block */
+  .section-block {
+    margin-bottom: 32px;
+    opacity: 0; transform: translateY(20px);
+    animation: reveal 0.5s ease forwards;
+  }
+  @keyframes reveal {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .section-block:nth-child(1) { animation-delay: 0.05s; }
+  .section-block:nth-child(2) { animation-delay: 0.1s; }
+  .section-block:nth-child(3) { animation-delay: 0.15s; }
+  .section-block:nth-child(4) { animation-delay: 0.2s; }
+  .section-block:nth-child(5) { animation-delay: 0.25s; }
+  .section-block:nth-child(6) { animation-delay: 0.3s; }
+  .section-block:nth-child(7) { animation-delay: 0.35s; }
+
+  .section-header {
+    display: flex; align-items: flex-start; gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    min-width: 24px; padding-top: 2px;
+  }
+  .section-title { font-size: 15px; font-weight: 500; }
+  .section-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Form elements */
+  .field { margin-bottom: 14px; }
+  .field-label {
+    display: block;
+    font-size: 11px; color: var(--muted);
+    letter-spacing: 0.06em; text-transform: uppercase;
+    margin-bottom: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+  .field-label .req { color: var(--red); margin-left: 3px; }
+
+  input[type="text"],
+  input[type="number"],
+  textarea,
+  select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--cream);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    padding: 10px 14px;
+    transition: border-color 0.2s, background 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  textarea:focus,
+  select:focus {
+    outline: none;
+    border-color: var(--border-focus);
+    background: var(--surface2);
+  }
+  input::placeholder, textarea::placeholder { color: #444; }
+  textarea { resize: vertical; min-height: 80px; line-height: 1.7; }
+  select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' fill='none' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+
+  /* 2-col grid */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Checkbox group */
+  .check-group { display: flex; flex-direction: column; gap: 6px; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .check-item:hover { border-color: rgba(255,255,255,0.16); }
+  .check-item.checked { border-color: rgba(232,197,71,0.4); background: rgba(232,197,71,0.05); }
+  .check-box {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--border-focus);
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 1px;
+    transition: all 0.2s;
+  }
+  .check-item.checked .check-box {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .check-box::after {
+    content: '✓';
+    font-size: 11px; color: #000;
+    display: none;
+  }
+  .check-item.checked .check-box::after { display: block; }
+  .check-content { flex: 1; }
+  .check-name { font-size: 13px; }
+  .check-desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+
+  /* Radio group (grid) */
+  .radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .radio-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+  }
+  .radio-item:hover { border-color: rgba(255,255,255,0.16); }
+  .radio-item.selected { border-color: rgba(79,192,141,0.5); background: rgba(79,192,141,0.06); }
+  .radio-item-icon { font-size: 22px; margin-bottom: 6px; }
+  .radio-item-name { font-size: 12px; font-weight: 500; }
+  .radio-item-desc { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+
+  /* Priority slider */
+  .priority-list { display: flex; flex-direction: column; gap: 10px; }
+  .priority-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .priority-row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .priority-label { font-size: 12px; }
+  .priority-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    min-width: 40px; text-align: right;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%; height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px; border: none; padding: 0;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* Tag input */
+  .tag-input-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    min-height: 50px;
+    display: flex; flex-wrap: wrap; gap: 6px;
+    cursor: text;
+    transition: border-color 0.2s;
+  }
+  .tag-input-area:focus-within { border-color: var(--border-focus); }
+  .tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(232,197,71,0.12);
+    border: 1px solid rgba(232,197,71,0.3);
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 11px; color: var(--accent);
+    cursor: pointer;
+  }
+  .tag .remove { opacity: 0.5; font-size: 13px; line-height: 1; }
+  .tag:hover .remove { opacity: 1; }
+  .tag-input {
+    border: none; background: transparent;
+    color: var(--cream); font-size: 12px;
+    min-width: 120px; flex: 1;
+    padding: 3px 4px;
+  }
+  .tag-input:focus { outline: none; }
+
+  /* Highlight box */
+  .info-box {
+    background: rgba(79,192,141,0.06);
+    border: 1px solid rgba(79,192,141,0.18);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 11px; color: #8FD4A2;
+    line-height: 1.7; margin-bottom: 14px;
+  }
+  .warn-box {
+    background: rgba(232,197,71,0.05);
+    border: 1px solid rgba(232,197,71,0.18);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 11px; color: #D4C06A;
+    line-height: 1.7; margin-bottom: 14px;
+  }
+
+  /* Submit area */
+  .submit-area {
+    position: sticky; bottom: 0;
+    background: rgba(13,13,13,0.97);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 100%;
+  }
+  .submit-status {
+    font-size: 11px; color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+  .submit-status .filled { color: var(--accent2); }
+  .submit-btn {
+    background: var(--accent);
+    color: #000;
+    border: none; border-radius: 8px;
+    padding: 12px 28px;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: opacity 0.2s, transform 0.2s;
+    white-space: nowrap;
+  }
+  .submit-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+  .submit-btn:disabled { opacity: 0.3; cursor: default; transform: none; }
+
+  /* Output panel (appears after submit) */
+  .output-panel {
+    display: none;
+    max-width: 720px; margin: 0 auto;
+    padding: 0 24px 100px;
+  }
+  .output-panel.visible { display: block; }
+
+  .output-divider {
+    text-align: center;
+    padding: 32px 0 24px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    letter-spacing: 0.15em;
+    position: relative;
+  }
+  .output-divider::before {
+    content: '';
+    position: absolute; top: 50%; left: 0; right: 0;
+    height: 1px; background: var(--border);
+    transform: translateY(-50%);
+    z-index: 0;
+  }
+  .output-divider span {
+    background: var(--bg);
+    padding: 0 16px;
+    position: relative; z-index: 1;
+  }
+
+  .roadmap-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .roadmap-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .roadmap-phase {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .roadmap-period { font-size: 11px; color: var(--muted); margin-left: auto; }
+  .roadmap-title { font-size: 14px; font-weight: 500; }
+  .roadmap-body { padding: 14px 18px; }
+  .roadmap-row {
+    display: flex; gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 12px;
+    align-items: flex-start;
+  }
+  .roadmap-row:last-child { border: none; }
+  .roadmap-row-label { min-width: 80px; color: var(--muted); font-size: 11px; }
+  .roadmap-row-val { color: var(--cream); }
+  .roadmap-row-val .chip {
+    display: inline-block;
+    background: rgba(255,255,255,0.06);
+    border-radius: 4px; padding: 1px 7px;
+    font-size: 10px; margin: 1px 3px 1px 0;
+  }
+  .roadmap-row-val .chip.g { background: rgba(79,192,141,0.12); color: #8FD4A2; }
+  .roadmap-row-val .chip.y { background: rgba(232,197,71,0.12); color: #D4C06A; }
+  .roadmap-row-val .chip.o { background: rgba(232,123,71,0.12); color: #E8A47A; }
+
+  .kpi-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .kpi-table th {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; color: var(--muted);
+    text-align: left; padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.06em;
+  }
+  .kpi-table td { padding: 8px 10px; font-size: 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .kpi-table tr:last-child td { border: none; }
+  .kpi-table td:first-child { color: var(--muted); font-size: 11px; }
+
+  .feature-matrix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+  .feature-box {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .feature-box-title { font-size: 11px; font-weight: 500; margin-bottom: 6px; }
+  .feature-box-item { font-size: 10px; color: var(--muted); padding: 2px 0; line-height: 1.5; }
+  .feature-box-item::before { content: '─ '; color: rgba(255,255,255,0.15); }
+
+  .action-btns {
+    display: flex; gap: 10px; margin-top: 24px;
+  }
+  .action-btn {
+    flex: 1;
+    background: var(--accent);
+    color: #000;
+    border: none; border-radius: 8px;
+    padding: 14px;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: opacity 0.2s;
+  }
+  .action-btn:hover { opacity: 0.85; }
+  .action-btn.secondary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--cream);
+    font-weight: 400;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-title">App Design Intake</div>
+  <div class="step-indicator">
+    <div class="step-dot active" id="dot1"></div>
+    <div class="step-dot" id="dot2"></div>
+    <div class="step-dot" id="dot3"></div>
+    <span style="color:var(--muted); font-size:10px; margin-left:4px;">要件入力 → ロードマップ → 設計へ</span>
+  </div>
+</div>
+
+<div class="progress-track">
+  <div class="progress-fill" id="progressFill" style="width:0%"></div>
+</div>
+
+<div class="hero">
+  <div class="hero-label">Step 1 of 3 ── Requirements</div>
+  <h1>あなたのビジネスに合わせた<br><em>設計をするための要件定義</em></h1>
+  <div class="hero-desc">
+    競合の模倣ではなく、あなたの店舗・戦略・顧客に固有の設計をするために情報を集めます。<br>
+    入力内容をもとにロードマップと画面設計方針を自動生成します。
+  </div>
+</div>
+
+<div class="main" id="formMain">
+
+  <!-- ① 店舗基本情報 -->
+  <div class="section-block">
+    <div class="section-header">
+      <div class="section-num">01</div>
+      <div>
+        <div class="section-title">店舗の基本情報</div>
+        <div class="section-hint">設計の前提となる情報を教えてください</div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label class="field-label">店舗名（またはブランド名）<span class="req">*</span></label>
+        <input type="text" id="storeName" placeholder="例：炭火焼き はなび" oninput="calcProgress()">
+      </div>
+      <div class="field">
+        <label class="field-label">業態<span class="req">*</span></label>
+        <select id="storeType" onchange="calcProgress()">
+          <option value="">選択してください</option>
+          <option>居酒屋・ダイニングバー</option>
+          <option>ラーメン・麺類</option>
+          <option>焼き肉・鉄板焼き</option>
+          <option>和食・割烹</option>
+          <option>イタリアン・フレンチ</option>
+          <option>カフェ・ベーカリー</option>
+          <option>ファストフード・テイクアウト専門</option>
+          <option>ファミリーレストラン</option>
+          <option>その他</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label class="field-label">店舗数</label>
+        <select id="storeCount">
+          <option>1店舗</option>
+          <option>2〜5店舗</option>
+          <option>6〜20店舗</option>
+          <option>21店舗以上</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">客単価（目安）</label>
+        <select id="unitPrice">
+          <option>〜¥800</option>
+          <option>¥800〜¥1,500</option>
+          <option>¥1,500〜¥3,000</option>
+          <option>¥3,000〜¥6,000</option>
+          <option>¥6,000〜</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label">メインのターゲット顧客層<span class="req">*</span></label>
+      <textarea id="targetCustomer" placeholder="例：会社帰りの30〜40代ビジネスパーソン。週1〜2回来店するリピーター比率が高い。家族連れも一定数いる。" oninput="calcProgress()"></textarea>
+    </div>
+  </div>
+
+  <!-- ② 現状の課題 -->
+  <div class="section-block">
+    <div class="section-header">
+      <div class="section-num">02</div>
+      <div>
+        <div class="section-title">現状の課題・痛み</div>
+        <div class="section-hint">今、何が一番うまくいっていませんか</div>
+      </div>
+    </div>
+    <div class="warn-box">⚠ ここが薄いと設計の優先順位がズレます。正直に書いてください。</div>
+    <div class="check-group" id="painGroup">
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box"></div>
+        <div class="check-content">
+          <div class="check-name">リピーター率が低い（一見客が多く、再来店につながらない）</div>
+          <div class="check-desc">来店後の接点がなく、次の来店を促す手段がない</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box"></div>
+        <div class="check-content">
+          <div class="check-name">新規集客が伸び悩んでいる（認知が取れない）</div>
+          <div class="check-desc">SNS・グルメサイトへの投資に対してROIが見えない</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box"></div>
+        <div class="check-content">
+          <div class="check-name">予約管理が非効率（電話・紙台帳が主流）</div>
+          <div class="check-desc">ダブルブッキング、キャンセル対応に人手を取られている</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box"></div>
+        <div class="check-content">
+          <div class="check-name">注文オペレーションの非効率（ホール人員不足・ミス）</div>
+          <div class="check-desc">ランチピーク時に注文を取りきれない、伝票ミスが出る</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box"></div>
+        <div class="check-content">
+          <div class="check-name">テイクアウト・デリバリーの仕組みがない、弱い</div>
+          <div class="check-desc">イートイン以外の売上チャネルが機能していない</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box"></div>
+        <div class="check-content">
+          <div class="check-name">売上データが把握できていない（勘頼り）</div>
+          <div class="check-desc">何が売れているか、どの時間帯が弱いか、数字で分からない</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box"></div>
+        <div class="check-content">
+          <div class="check-name">アレルギー対応・情報提供が属人的</div>
+          <div class="check-desc">スタッフによって説明が異なる、トラブルリスクがある</div>
+        </div>
+      </div>
+    </div>
+    <div class="field" style="margin-top:10px;">
+      <label class="field-label">その他の課題（自由記述）</label>
+      <textarea id="otherPain" placeholder="上記以外に困っていること、背景にある事情など"></textarea>
+    </div>
+  </div>
+
+  <!-- ③ 重点施策の優先順位 -->
+  <div class="section-block">
+    <div class="section-header">
+      <div class="section-num">03</div>
+      <div>
+        <div class="section-title">重点施策の優先順位</div>
+        <div class="section-hint">スライダーで「力を入れたい順」を設定してください（100が最重要）</div>
+      </div>
+    </div>
+    <div class="priority-list">
+      <div class="priority-row">
+        <div class="priority-row-top">
+          <div class="priority-label">🔄 リピーター化・ロイヤル顧客育成</div>
+          <div class="priority-val" id="val1">50</div>
+        </div>
+        <input type="range" min="0" max="100" value="50" id="range1"
+          oninput="document.getElementById('val1').textContent=this.value">
+      </div>
+      <div class="priority-row">
+        <div class="priority-row-top">
+          <div class="priority-label">📣 新規顧客獲得（SNS・クーポン）</div>
+          <div class="priority-val" id="val2">50</div>
+        </div>
+        <input type="range" min="0" max="100" value="50" id="range2"
+          oninput="document.getElementById('val2').textContent=this.value">
+      </div>
+      <div class="priority-row">
+        <div class="priority-row-top">
+          <div class="priority-label">🛵 テイクアウト・デリバリー強化</div>
+          <div class="priority-val" id="val3">50</div>
+        </div>
+        <input type="range" min="0" max="100" value="50" id="range3"
+          oninput="document.getElementById('val3').textContent=this.value">
+      </div>
+      <div class="priority-row">
+        <div class="priority-row-top">
+          <div class="priority-label">📲 モバイルオーダー・注文DX</div>
+          <div class="priority-val" id="val4">50</div>
+        </div>
+        <input type="range" min="0" max="100" value="50" id="range4"
+          oninput="document.getElementById('val4').textContent=this.value">
+      </div>
+      <div class="priority-row">
+        <div class="priority-row-top">
+          <div class="priority-label">📊 データ分析・オーナー管理</div>
+          <div class="priority-val" id="val5">50</div>
+        </div>
+        <input type="range" min="0" max="100" value="50" id="range5"
+          oninput="document.getElementById('val5').textContent=this.value">
+      </div>
+      <div class="priority-row">
+        <div class="priority-row-top">
+          <div class="priority-label">📅 予約・座席管理の効率化</div>
+          <div class="priority-val" id="val6">50</div>
+        </div>
+        <input type="range" min="0" max="100" value="50" id="range6"
+          oninput="document.getElementById('val6').textContent=this.value">
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ 目標数値 -->
+  <div class="section-block">
+    <div class="section-header">
+      <div class="section-num">04</div>
+      <div>
+        <div class="section-title">目標数値（KPI）</div>
+        <div class="section-hint">定量目標が曖昧だと設計の判断基準が作れません</div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label class="field-label">月間売上目標（万円）</label>
+        <input type="number" id="revenueTarget" placeholder="例：300">
+      </div>
+      <div class="field">
+        <label class="field-label">リピーター率の目標（%）</label>
+        <input type="number" id="repeatTarget" placeholder="例：60">
+      </div>
+      <div class="field">
+        <label class="field-label">客単価の目標（円）</label>
+        <input type="number" id="unitTarget" placeholder="例：2500">
+      </div>
+      <div class="field">
+        <label class="field-label">月間新規顧客数の目標（人）</label>
+        <input type="number" id="newCustTarget" placeholder="例：200">
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label">達成したい時期・期間感</label>
+      <select id="timeline">
+        <option>3ヶ月以内（短期）</option>
+        <option>6ヶ月以内（中期）</option>
+        <option>1年以内</option>
+        <option>2〜3年かけて</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ⑤ 機能の要・不要 -->
+  <div class="section-block">
+    <div class="section-header">
+      <div class="section-num">05</div>
+      <div>
+        <div class="section-title">欲しい機能・いらない機能</div>
+        <div class="section-hint">「作れるものは全部」は失敗の元。捨てる判断も戦略です</div>
+      </div>
+    </div>
+    <div class="info-box">✓ チェックを入れたものが設計に含まれます。外したものは今フェーズでは作りません。</div>
+
+    <div class="field">
+      <label class="field-label">含める機能（クリックで選択）</label>
+      <div class="check-group" id="featureGroup">
+        <div class="check-item checked" onclick="toggleCheck(this)">
+          <div class="check-box"></div>
+          <div class="check-content"><div class="check-name">ポイント・スタンプカード</div><div class="check-desc">来店ごとにポイント付与、特典・ランクアップ</div></div>
+        </div>
+        <div class="check-item checked" onclick="toggleCheck(this)">
+          <div class="check-box"></div>
+          <div class="check-content"><div class="check-name">クーポン配信（SNS連携・プッシュ通知）</div><div class="check-desc">期間限定割引・誕生日特典・新規来店クーポン</div></div>
+        </div>
+        <div class="check-item checked" onclick="toggleCheck(this)">
+          <div class="check-box"></div>
+          <div class="check-content"><div class="check-name">モバイルオーダー（テーブル注文）</div><div class="check-desc">QRコードでメニューを表示し、スマホから注文</div></div>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="check-box"></div>
+          <div class="check-content"><div class="check-name">テイクアウト注文・事前決済</div><div class="check-desc">来店前に注文・支払いを完了できる</div></div>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="check-box"></div>
+          <div class="check-content"><div class="check-name">デリバリー対応（Uber等連携 or 自社配達）</div><div class="check-desc">デリバリー注文を受け付ける導線</div></div>
+        </div>
+        <div class="check-item checked" onclick="toggleCheck(this)">
+          <div class="check-box"></div>
+          <div class="check-content"><div class="check-name">予約管理（ネット予約・席割り）</div><div class="check-desc">日時・人数・席タイプの選択、リマインド通知</div></div>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="check-box"></div>
+          <div class="check-content"><div class="check-name">顧客台帳・来店履歴</div><div class="check-desc">誰が何を頼んだか、何回来たか、アレルギー情報</div></div>
+        </div>
+        <div class="check-item checked" onclick="toggleCheck(this)">
+          <div class="check-box"></div>
+          <div class="check-content"><div class="check-name">アレルギー・食材情報の表示</div><div class="check-desc">全メニューに対するアレルゲン明示</div></div>
+        </div>
+        <div class="check-item checked" onclick="toggleCheck(this)">
+          <div class="check-box"></div>
+          <div class="check-content"><div class="check-name">オーナーダッシュボード（売上・KPI）</div><div class="check-desc">日次売上・人気メニュー・リピーター率をリアルタイム確認</div></div>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="check-box"></div>
+          <div class="check-content"><div class="check-name">多言語対応（英語・中国語等）</div><div class="check-desc">インバウンド・外国人客向け</div></div>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="check-box"></div>
+          <div class="check-content"><div class="check-name">決済連携（キャッシュレス・QRコード決済）</div><div class="check-desc">PayPay・クレジット等のアプリ内決済</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑥ 差別化・こだわり -->
+  <div class="section-block">
+    <div class="section-header">
+      <div class="section-num">06</div>
+      <div>
+        <div class="section-title">差別化のこだわり・世界観</div>
+        <div class="section-hint">競合との違いを生む「あなただけの要素」を教えてください</div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label">あなたの店舗の強み・ウリ<span class="req">*</span></label>
+      <textarea id="strength" placeholder="例：地元産食材の使用、シェフの経歴、特定メニューへのこだわり、内装・雰囲気、価格帯、接客スタイル…" oninput="calcProgress()"></textarea>
+    </div>
+    <div class="field">
+      <label class="field-label">アプリのトーン・世界観（どんな印象を与えたいか）</label>
+      <div class="radio-grid" id="toneGroup">
+        <div class="radio-item selected" onclick="selectRadio(this, 'toneGroup')">
+          <div class="radio-item-icon">🏮</div>
+          <div class="radio-item-name">和・職人感</div>
+          <div class="radio-item-desc">丁寧・こだわり・伝統を感じさせる</div>
+        </div>
+        <div class="radio-item" onclick="selectRadio(this, 'toneGroup')">
+          <div class="radio-item-icon">⚡</div>
+          <div class="radio-item-name">モダン・都市感</div>
+          <div class="radio-item-desc">スタイリッシュ・スピード感・洗練</div>
+        </div>
+        <div class="radio-item" onclick="selectRadio(this, 'toneGroup')">
+          <div class="radio-item-icon">😊</div>
+          <div class="radio-item-name">カジュアル・親しみ</div>
+          <div class="radio-item-desc">明るく・使いやすく・家族向け</div>
+        </div>
+        <div class="radio-item" onclick="selectRadio(this, 'toneGroup')">
+          <div class="radio-item-icon">👑</div>
+          <div class="radio-item-name">高級・プレミアム</div>
+          <div class="radio-item-desc">落ち着いた・上質・特別感</div>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label">競合と「絶対に違う」と思う点</label>
+      <textarea id="diffPoint" placeholder="例：うちは食材の産地を全部開示している。スタッフが全員料理人の資格を持つ。常連客の顔と名前を全員覚えている。"></textarea>
+    </div>
+  </div>
+
+  <!-- ⑦ 制約・懸念 -->
+  <div class="section-block">
+    <div class="section-header">
+      <div class="section-num">07</div>
+      <div>
+        <div class="section-title">制約・懸念・捨てること</div>
+        <div class="section-hint">リスクを事前に把握しておく</div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label class="field-label">予算感（開発費・月額）</label>
+        <select id="budget">
+          <option>〜10万円（できるだけ安く）</option>
+          <option>10〜30万円</option>
+          <option>30〜100万円</option>
+          <option>100万円以上</option>
+          <option>未定・要検討</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">IT・デジタルへのスタッフ習熟度</label>
+        <select id="itLevel">
+          <option>低い（スマホ操作が苦手な人も多い）</option>
+          <option>中程度（SNSは使える）</option>
+          <option>高い（アプリ等に慣れている）</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label">やらないこと・今は不要と判断するもの</label>
+      <textarea id="notDoing" placeholder="例：多言語対応は今期やらない。高額な席予約保証金システムは合わない。AIチャットボットは時期尚早。"></textarea>
+    </div>
+    <div class="field">
+      <label class="field-label">失敗シナリオ（避けたいリスク）</label>
+      <textarea id="risk" placeholder="例：スタッフが使いこなせず現場が混乱する。導入コストだけかかってリピーターが増えない。顧客データが漏洩する。"></textarea>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- Submit -->
+<div class="submit-area">
+  <div class="submit-status">
+    入力済み: <span class="filled" id="filledCount">0</span> / 5 必須項目
+  </div>
+  <button class="submit-btn" id="submitBtn" onclick="generateRoadmap()">
+    ロードマップを生成する →
+  </button>
+</div>
+
+<!-- ─── OUTPUT PANEL ─── -->
+<div class="output-panel" id="outputPanel">
+
+  <div class="output-divider"><span>▼ STEP 2 ── ロードマップ & 設計方針</span></div>
+
+  <!-- Overview -->
+  <div class="roadmap-card">
+    <div class="roadmap-header">
+      <div>
+        <div class="roadmap-phase">Overview</div>
+        <div class="roadmap-title">あなたの要件から導いた戦略サマリー</div>
+      </div>
+    </div>
+    <div class="roadmap-body">
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">店舗・業態</div>
+        <div class="roadmap-row-val" id="out-store">─</div>
+      </div>
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">最大課題</div>
+        <div class="roadmap-row-val" id="out-pain">─</div>
+      </div>
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">重点施策</div>
+        <div class="roadmap-row-val" id="out-priority">─</div>
+      </div>
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">世界観</div>
+        <div class="roadmap-row-val" id="out-tone">─</div>
+      </div>
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">今期やらない</div>
+        <div class="roadmap-row-val" id="out-not">─</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI table -->
+  <div class="roadmap-card">
+    <div class="roadmap-header">
+      <div>
+        <div class="roadmap-phase">KPI</div>
+        <div class="roadmap-title">目標数値と達成基準</div>
+      </div>
+      <div class="roadmap-period" id="out-period">─</div>
+    </div>
+    <div class="roadmap-body" style="padding: 8px 18px 14px;">
+      <table class="kpi-table" id="kpiTable">
+        <tr>
+          <th>指標</th><th>現状（仮）</th><th>目標</th><th>判定タイミング</th>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Phase roadmap -->
+  <div class="roadmap-card">
+    <div class="roadmap-header">
+      <div>
+        <div class="roadmap-phase">PHASE 1</div>
+        <div class="roadmap-title">基盤構築フェーズ</div>
+      </div>
+      <div class="roadmap-period">0〜2ヶ月目</div>
+    </div>
+    <div class="roadmap-body">
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">目的</div>
+        <div class="roadmap-row-val">最小限の機能でまず動かす。顧客が触れる接点を作る</div>
+      </div>
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">実装機能</div>
+        <div class="roadmap-row-val" id="out-phase1">─</div>
+      </div>
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">成功判定</div>
+        <div class="roadmap-row-val" id="out-kpi1">─</div>
+      </div>
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">リスク</div>
+        <div class="roadmap-row-val">スタッフへの操作教育が遅れると現場が混乱 → 導入前に2週間のトレーニング期間を設ける</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="roadmap-card">
+    <div class="roadmap-header">
+      <div>
+        <div class="roadmap-phase">PHASE 2</div>
+        <div class="roadmap-title">収益化・リピーター拡大フェーズ</div>
+      </div>
+      <div class="roadmap-period">3〜5ヶ月目</div>
+    </div>
+    <div class="roadmap-body">
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">目的</div>
+        <div class="roadmap-row-val">データを使って施策を回す。顧客単価とリピート率を上げる</div>
+      </div>
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">実装機能</div>
+        <div class="roadmap-row-val" id="out-phase2">─</div>
+      </div>
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">成功判定</div>
+        <div class="roadmap-row-val" id="out-kpi2">─</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="roadmap-card">
+    <div class="roadmap-header">
+      <div>
+        <div class="roadmap-phase">PHASE 3</div>
+        <div class="roadmap-title">拡張・最大化フェーズ</div>
+      </div>
+      <div class="roadmap-period">6ヶ月〜</div>
+    </div>
+    <div class="roadmap-body">
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">目的</div>
+        <div class="roadmap-row-val">勝ちパターンを固め、新チャネル・機能で売上の天井を上げる</div>
+      </div>
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">実装機能</div>
+        <div class="roadmap-row-val" id="out-phase3">─</div>
+      </div>
+      <div class="roadmap-row">
+        <div class="roadmap-row-label">成功判定</div>
+        <div class="roadmap-row-val" id="out-kpi3">─</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feature matrix -->
+  <div class="roadmap-card">
+    <div class="roadmap-header">
+      <div>
+        <div class="roadmap-phase">Design Scope</div>
+        <div class="roadmap-title">フェーズ別 画面・機能スコープ</div>
+      </div>
+    </div>
+    <div class="roadmap-body">
+      <div class="feature-matrix" id="featureMatrix">
+        <div class="feature-box">
+          <div class="feature-box-title" style="color: var(--accent2);">Phase 1 で作る</div>
+        </div>
+        <div class="feature-box">
+          <div class="feature-box-title" style="color: var(--accent);">Phase 2 で追加</div>
+        </div>
+        <div class="feature-box">
+          <div class="feature-box-title" style="color: var(--muted);">Phase 3 以降</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="action-btns">
+    <button class="action-btn secondary" onclick="window.scrollTo(0,0)">← 入力を修正する</button>
+    <button class="action-btn" onclick="proceedToDesign()">この方針で設計に進む →</button>
+  </div>
+
+</div><!-- /output-panel -->
+
+<script>
+// ─── Progress calculation ───
+function calcProgress() {
+  const required = ['storeName', 'storeType', 'targetCustomer', 'strength'];
+  let filled = 0;
+  required.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.value.trim()) filled++;
+  });
+  // Pain checks
+  const pains = document.querySelectorAll('#painGroup .check-item.checked');
+  if (pains.length > 0) filled++;
+
+  document.getElementById('filledCount').textContent = filled;
+  document.getElementById('submitBtn').disabled = filled < 3;
+
+  // Progress bar
+  const total = document.querySelectorAll('.section-block').length;
+  const pct = Math.min(90, (filled / 5) * 85 + 5);
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// ─── Toggle check ───
+function toggleCheck(el) {
+  el.classList.toggle('checked');
+  calcProgress();
+}
+
+// ─── Radio select ───
+function selectRadio(el, groupId) {
+  document.querySelectorAll('#' + groupId + ' .radio-item').forEach(r => r.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// ─── Generate roadmap ───
+function generateRoadmap() {
+  // Collect values
+  const storeName = document.getElementById('storeName').value || '（未入力）';
+  const storeType = document.getElementById('storeType').value || '（未入力）';
+  const target = document.getElementById('targetCustomer').value || '（未入力）';
+  const strength = document.getElementById('strength').value || '（未入力）';
+  const notDoing = document.getElementById('notDoing').value || '特になし';
+  const period = document.getElementById('timeline').value;
+
+  const revenueTarget = document.getElementById('revenueTarget').value;
+  const repeatTarget = document.getElementById('repeatTarget').value;
+  const unitTarget = document.getElementById('unitTarget').value;
+  const newCustTarget = document.getElementById('newCustTarget').value;
+
+  // Collect pains
+  const pains = [];
+  document.querySelectorAll('#painGroup .check-item.checked .check-name').forEach(el => pains.push(el.textContent));
+
+  // Collect priorities
+  const priorities = [
+    { label: 'リピーター化', val: parseInt(document.getElementById('range1').value) },
+    { label: '新規集客', val: parseInt(document.getElementById('range2').value) },
+    { label: 'テイクアウト', val: parseInt(document.getElementById('range3').value) },
+    { label: 'モバイルオーダー', val: parseInt(document.getElementById('range4').value) },
+    { label: 'データ分析', val: parseInt(document.getElementById('range5').value) },
+    { label: '予約管理', val: parseInt(document.getElementById('range6').value) },
+  ].sort((a,b) => b.val - a.val);
+
+  // Collect features
+  const features = [];
+  document.querySelectorAll('#featureGroup .check-item.checked .check-name').forEach(el => features.push(el.textContent));
+
+  // Tone
+  const toneEl = document.querySelector('#toneGroup .radio-item.selected .radio-item-name');
+  const tone = toneEl ? toneEl.textContent : '─';
+
+  // ── Fill output ──
+  document.getElementById('out-store').textContent = storeName + '（' + storeType + '）';
+  document.getElementById('out-pain').innerHTML = pains.length
+    ? pains.slice(0,2).map(p => `<span class="chip">${p.slice(0,20)}…</span>`).join('')
+    : '<span class="chip">（未選択）</span>';
+  document.getElementById('out-priority').innerHTML = priorities.slice(0,3)
+    .map((p,i) => `<span class="chip ${['g','y','o'][i]}">${p.label} ${p.val}</span>`).join('');
+  document.getElementById('out-tone').textContent = tone;
+  document.getElementById('out-not').textContent = notDoing.slice(0,60) || '特になし';
+  document.getElementById('out-period').textContent = period;
+
+  // KPI table
+  const kpiTable = document.getElementById('kpiTable');
+  const kpiRows = [
+    ['月間売上', '現状比', revenueTarget ? revenueTarget + '万円' : '要設定', '月次'],
+    ['リピーター率', '─', repeatTarget ? repeatTarget + '%' : '要設定', '月次'],
+    ['客単価', '現状比', unitTarget ? '¥' + unitTarget : '要設定', '週次'],
+    ['月間新規顧客', '─', newCustTarget ? newCustTarget + '人' : '要設定', '月次'],
+  ];
+  kpiRows.forEach(row => {
+    const tr = document.createElement('tr');
+    row.forEach(cell => {
+      const td = document.createElement('td');
+      td.textContent = cell;
+      tr.appendChild(td);
+    });
+    kpiTable.appendChild(tr);
+  });
+
+  // Phase contents based on priorities
+  const top3 = priorities.slice(0, 3).map(p => p.label);
+
+  // Phase 1: top priority features
+  const phase1Features = features.slice(0, Math.min(4, features.length));
+  document.getElementById('out-phase1').innerHTML = phase1Features.map(f => `<span class="chip g">${f.slice(0,18)}</span>`).join('');
+  document.getElementById('out-kpi1').textContent = repeatTarget
+    ? `リピーター率 ${Math.round(parseInt(repeatTarget) * 0.6)}%達成 ／ アプリ登録者50名`
+    : 'アプリ登録者 50名 ／ 機能エラー0件';
+
+  const phase2Features = features.slice(Math.min(4, features.length));
+  document.getElementById('out-phase2').innerHTML = phase2Features.length
+    ? phase2Features.map(f => `<span class="chip y">${f.slice(0,18)}</span>`).join('')
+    : '<span class="chip y">クーポン自動配信</span><span class="chip y">ダッシュボード強化</span>';
+  document.getElementById('out-kpi2').textContent = revenueTarget
+    ? `売上目標 ${revenueTarget}万円の80%達成 ／ リピーター率${repeatTarget || '─'}%`
+    : 'クーポン利用率 20%以上 ／ リピーター率前月比+5%';
+
+  document.getElementById('out-phase3').innerHTML = '<span class="chip">多店舗展開</span><span class="chip">AIレコメンド</span><span class="chip">キャッシュレス決済</span><span class="chip">顧客台帳高度化</span>';
+  document.getElementById('out-kpi3').textContent = `月間売上目標 ${revenueTarget || '─'}万円 100%達成 ／ LTV最大化`;
+
+  // Feature matrix
+  const matrix = document.getElementById('featureMatrix');
+  matrix.innerHTML = `
+    <div class="feature-box">
+      <div class="feature-box-title" style="color:var(--accent2);">Phase 1 で作る</div>
+      ${phase1Features.map(f => `<div class="feature-box-item">${f.slice(0,20)}</div>`).join('')}
+    </div>
+    <div class="feature-box">
+      <div class="feature-box-title" style="color:var(--accent);">Phase 2 で追加</div>
+      ${phase2Features.length ? phase2Features.map(f => `<div class="feature-box-item">${f.slice(0,20)}</div>`).join('') : '<div class="feature-box-item">クーポン自動配信</div><div class="feature-box-item">ダッシュボード強化</div>'}
+    </div>
+    <div class="feature-box">
+      <div class="feature-box-title" style="color:var(--muted);">Phase 3 以降</div>
+      <div class="feature-box-item">AIレコメンド</div>
+      <div class="feature-box-item">多店舗管理</div>
+      <div class="feature-box-item">決済統合</div>
+    </div>
+  `;
+
+  // Store to localStorage for design step
+  const data = { storeName, storeType, target, strength, tone, priorities, features, phase1Features, notDoing };
+  try { localStorage.setItem('hk_requirements', JSON.stringify(data)); } catch(e) {}
+
+  // Show output
+  document.getElementById('outputPanel').classList.add('visible');
+  document.getElementById('progressFill').style.width = '100%';
+
+  // Update step dots
+  document.getElementById('dot1').className = 'step-dot done';
+  document.getElementById('dot2').className = 'step-dot active';
+
+  setTimeout(() => {
+    document.getElementById('outputPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 300);
+}
+
+function proceedToDesign() {
+  alert('この画面の入力内容をもとに、prototype-index.html（設計画面）を再生成します。\n\n→ 実際の運用では、ここでの入力値をパラメーターとして設計AIに渡し、カスタマイズされたプロトタイプを自動生成します。');
+}
+
+// Init
+calcProgress();
+</script>
+</body>
+</html>

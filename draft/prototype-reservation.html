@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HANA KITCHEN - 予約</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700&family=Shippori+Mincho:wght@400;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F5EFE0;
+    --dark: #1A1208;
+    --warm: #8B5E3C;
+    --accent: #C8853A;
+    --green: #3D6B4F;
+    --red: #C04B2D;
+    --muted: #7A6B55;
+    --card: rgba(255,255,255,0.04);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--dark);
+    color: var(--cream);
+    font-family: 'Noto Serif JP', serif;
+    min-height: 100vh;
+  }
+
+  .header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .back-btn {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 50%; border: none;
+    color: var(--cream); cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    text-decoration: none;
+  }
+  .header h1 { font-family: 'Shippori Mincho', serif; font-size: 18px; letter-spacing: 0.08em; }
+
+  /* Step indicator */
+  .steps {
+    display: flex;
+    align-items: center;
+    padding: 16px 20px;
+    gap: 0;
+  }
+  .step {
+    display: flex; flex-direction: column; align-items: center;
+    flex: 1;
+    position: relative;
+  }
+  .step::after {
+    content: '';
+    position: absolute;
+    top: 15px; right: 0;
+    width: 100%; height: 1px;
+    background: rgba(255,255,255,0.12);
+  }
+  .step:last-child::after { display: none; }
+  .step-circle {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    position: relative; z-index: 1;
+    transition: all 0.3s;
+  }
+  .step.active .step-circle {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  .step.done .step-circle {
+    background: var(--green);
+    border-color: var(--green);
+    color: white;
+  }
+  .step-label { font-size: 9px; color: var(--muted); margin-top: 5px; }
+  .step.active .step-label { color: var(--accent); }
+
+  /* Content sections */
+  .section {
+    padding: 16px 20px;
+    display: none;
+  }
+  .section.active { display: block; }
+
+  .section-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    margin-bottom: 16px;
+    color: var(--cream);
+  }
+
+  /* Calendar */
+  .calendar-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+  }
+  .cal-month { font-size: 14px; letter-spacing: 0.05em; }
+  .cal-nav { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 4px 8px; }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .day-label { text-align: center; font-size: 10px; color: var(--muted); padding: 4px 0; }
+  .day-label:first-child { color: #F4A78A; }
+  .day-label:last-child { color: #8FB8F4; }
+  .cal-day {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Mono', monospace;
+    color: var(--cream);
+    background: transparent;
+    border: 1px solid transparent;
+  }
+  .cal-day:hover:not(.disabled):not(.empty) { background: rgba(200,133,58,0.15); border-color: rgba(200,133,58,0.3); }
+  .cal-day.selected { background: var(--accent); color: white; }
+  .cal-day.today { border-color: rgba(200,133,58,0.5); color: var(--accent); }
+  .cal-day.disabled { color: rgba(255,255,255,0.15); cursor: default; }
+  .cal-day.empty { cursor: default; }
+  .cal-day.busy::after {
+    content: '';
+    display: block;
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--red);
+    margin: 0 auto;
+    position: absolute; bottom: 3px;
+  }
+  .cal-day { position: relative; }
+  .cal-day.busy { padding-top: 2px; }
+
+  /* Time slots */
+  .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .time-slot {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .time-slot:hover:not(.unavailable) { border-color: var(--accent); background: rgba(200,133,58,0.1); }
+  .time-slot.selected { background: var(--accent); border-color: var(--accent); }
+  .time-slot.unavailable { opacity: 0.3; cursor: default; }
+  .time-slot .time { font-family: 'DM Mono', monospace; font-size: 15px; }
+  .time-slot .avail { font-size: 9px; color: var(--muted); margin-top: 2px; }
+  .time-slot.selected .avail { color: rgba(255,255,255,0.7); }
+
+  /* Guest count */
+  .guest-control {
+    display: flex; align-items: center;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 16px 20px;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+  .guest-label { font-size: 14px; }
+  .guest-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .guest-counter { display: flex; align-items: center; gap: 16px; }
+  .guest-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--cream); font-size: 20px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .guest-btn:hover { background: var(--accent); border-color: var(--accent); }
+  .guest-num { font-family: 'DM Mono', monospace; font-size: 26px; min-width: 36px; text-align: center; }
+
+  /* Seat type */
+  .seat-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .seat-option {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+  }
+  .seat-option:hover { border-color: var(--accent); }
+  .seat-option.selected { background: rgba(200,133,58,0.12); border-color: var(--accent); }
+  .seat-icon { font-size: 26px; }
+  .seat-name { font-size: 13px; margin-top: 6px; }
+  .seat-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* Notes */
+  .notes-area {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 12px;
+    color: var(--cream);
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13px;
+    resize: none;
+    min-height: 80px;
+    margin-top: 8px;
+    transition: border-color 0.2s;
+  }
+  .notes-area:focus { outline: none; border-color: var(--accent); }
+
+  /* Confirm card */
+  .confirm-card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 12px;
+  }
+  .confirm-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 13px;
+  }
+  .confirm-row:last-child { border-bottom: none; }
+  .confirm-label { color: var(--muted); }
+  .confirm-value { font-family: 'DM Mono', monospace; color: var(--cream); }
+
+  /* Nav button */
+  .nav-btn-row {
+    padding: 16px 20px 28px;
+    display: flex; gap: 10px;
+  }
+  .btn-back {
+    flex: 1;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    color: var(--cream);
+    padding: 14px;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: 'Noto Serif JP', serif;
+  }
+  .btn-next {
+    flex: 2;
+    background: var(--accent);
+    border: none;
+    border-radius: 14px;
+    color: white;
+    padding: 14px;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.05em;
+    transition: background 0.2s;
+  }
+  .btn-next:hover { background: #D6962A; }
+  .btn-confirm {
+    flex: 1;
+    background: var(--green);
+    border: none;
+    border-radius: 14px;
+    color: white;
+    padding: 14px;
+    font-size: 15px;
+    cursor: pointer;
+    font-family: 'Noto Serif JP', serif;
+    transition: opacity 0.2s;
+  }
+  .btn-confirm:hover { opacity: 0.85; }
+
+  .success-screen {
+    text-align: center;
+    padding: 40px 20px;
+    display: none;
+  }
+  .success-icon { font-size: 64px; margin-bottom: 20px; }
+  .success-title { font-family: 'Shippori Mincho', serif; font-size: 22px; margin-bottom: 10px; }
+  .success-sub { color: var(--muted); font-size: 13px; line-height: 1.7; }
+  .reserve-id {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    color: var(--accent);
+    margin: 16px 0;
+    background: var(--card);
+    padding: 12px 24px;
+    border-radius: 10px;
+    border: 1px solid rgba(200,133,58,0.3);
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <a href="prototype-home.html" class="back-btn">←</a>
+  <h1>テーブル予約</h1>
+</div>
+
+<div class="steps" id="stepsBar">
+  <div class="step active" id="step1dot">
+    <div class="step-circle">1</div>
+    <div class="step-label">日時</div>
+  </div>
+  <div class="step" id="step2dot">
+    <div class="step-circle">2</div>
+    <div class="step-label">人数・席</div>
+  </div>
+  <div class="step" id="step3dot">
+    <div class="step-circle">3</div>
+    <div class="step-label">確認</div>
+  </div>
+</div>
+
+<!-- Step 1: Date & Time -->
+<div class="section active" id="section1">
+  <div class="section-title">📅 日時を選択</div>
+
+  <div class="calendar-header">
+    <button class="cal-nav">‹</button>
+    <div class="cal-month">2026年 2月</div>
+    <button class="cal-nav">›</button>
+  </div>
+
+  <div class="calendar-grid">
+    <div class="day-label">日</div><div class="day-label">月</div><div class="day-label">火</div>
+    <div class="day-label">水</div><div class="day-label">木</div><div class="day-label">金</div><div class="day-label">土</div>
+
+    <div class="cal-day empty"></div>
+    <div class="cal-day empty"></div>
+    <div class="cal-day empty"></div>
+    <div class="cal-day empty"></div>
+    <div class="cal-day empty"></div>
+    <div class="cal-day empty"></div>
+    <div class="cal-day disabled">1</div>
+
+    <div class="cal-day disabled">2</div>
+    <div class="cal-day disabled">3</div>
+    <div class="cal-day disabled">4</div>
+    <div class="cal-day disabled">5</div>
+    <div class="cal-day disabled">6</div>
+    <div class="cal-day disabled">7</div>
+    <div class="cal-day disabled">8</div>
+
+    <div class="cal-day disabled">9</div>
+    <div class="cal-day disabled">10</div>
+    <div class="cal-day disabled">11</div>
+    <div class="cal-day disabled">12</div>
+    <div class="cal-day disabled">13</div>
+    <div class="cal-day disabled">14</div>
+    <div class="cal-day disabled">15</div>
+
+    <div class="cal-day disabled">16</div>
+    <div class="cal-day disabled">17</div>
+    <div class="cal-day disabled">18</div>
+    <div class="cal-day disabled">19</div>
+    <div class="cal-day disabled">20</div>
+    <div class="cal-day disabled">21</div>
+    <div class="cal-day disabled">22</div>
+
+    <div class="cal-day disabled">23</div>
+    <div class="cal-day disabled">24</div>
+    <div class="cal-day disabled">25</div>
+    <div class="cal-day disabled">26</div>
+    <div class="cal-day today" onclick="selectDay(this)">27</div>
+    <div class="cal-day" onclick="selectDay(this)">28</div>
+    <div class="cal-day empty"></div>
+
+    <div class="cal-day" onclick="selectDay(this)">1</div>
+    <div class="cal-day" onclick="selectDay(this)">2</div>
+    <div class="cal-day" onclick="selectDay(this)">3</div>
+    <div class="cal-day busy" onclick="selectDay(this)">4</div>
+    <div class="cal-day" onclick="selectDay(this)">5</div>
+    <div class="cal-day" onclick="selectDay(this)">6</div>
+    <div class="cal-day" onclick="selectDay(this)">7</div>
+  </div>
+
+  <div style="margin-top: 20px; font-size: 13px; color: var(--muted);">⏰ 時間帯を選択</div>
+
+  <div class="time-grid">
+    <div class="time-slot unavailable"><div class="time">11:30</div><div class="avail">満席</div></div>
+    <div class="time-slot unavailable"><div class="time">12:00</div><div class="avail">満席</div></div>
+    <div class="time-slot unavailable"><div class="time">12:30</div><div class="avail">満席</div></div>
+    <div class="time-slot" onclick="selectTime(this)"><div class="time">13:00</div><div class="avail">残2席</div></div>
+    <div class="time-slot" onclick="selectTime(this)"><div class="time">13:30</div><div class="avail">残4席</div></div>
+    <div class="time-slot" onclick="selectTime(this)"><div class="time">18:00</div><div class="avail">残8席</div></div>
+    <div class="time-slot" onclick="selectTime(this)"><div class="time">18:30</div><div class="avail">残6席</div></div>
+    <div class="time-slot selected" onclick="selectTime(this)"><div class="time">19:00</div><div class="avail">残5席</div></div>
+    <div class="time-slot" onclick="selectTime(this)"><div class="time">19:30</div><div class="avail">残8席</div></div>
+    <div class="time-slot" onclick="selectTime(this)"><div class="time">20:00</div><div class="avail">残8席</div></div>
+    <div class="time-slot" onclick="selectTime(this)"><div class="time">20:30</div><div class="avail">残7席</div></div>
+    <div class="time-slot" onclick="selectTime(this)"><div class="time">21:00</div><div class="avail">残3席</div></div>
+  </div>
+
+  <div class="nav-btn-row">
+    <button class="btn-next" style="flex: 1;" onclick="goStep(2)">次へ（人数・席の選択）→</button>
+  </div>
+</div>
+
+<!-- Step 2: Guests & Seat -->
+<div class="section" id="section2">
+  <div class="section-title">👥 人数と席タイプ</div>
+
+  <div class="guest-control">
+    <div>
+      <div class="guest-label">人数</div>
+      <div class="guest-sub">大人・子供含む</div>
+    </div>
+    <div class="guest-counter">
+      <button class="guest-btn" onclick="changeGuest(-1)">−</button>
+      <div class="guest-num" id="guestNum">2</div>
+      <button class="guest-btn" onclick="changeGuest(1)">+</button>
+    </div>
+  </div>
+
+  <div style="margin-top: 20px; font-size: 13px; color: var(--muted); margin-bottom: 4px;">🪑 席タイプを選択</div>
+  <div class="seat-options">
+    <div class="seat-option selected" onclick="selectSeat(this)">
+      <div class="seat-icon">🪑</div>
+      <div class="seat-name">テーブル席</div>
+      <div class="seat-sub">4名まで</div>
+    </div>
+    <div class="seat-option" onclick="selectSeat(this)">
+      <div class="seat-icon">🛋</div>
+      <div class="seat-name">座敷席</div>
+      <div class="seat-sub">6名まで</div>
+    </div>
+    <div class="seat-option" onclick="selectSeat(this)">
+      <div class="seat-icon">🍶</div>
+      <div class="seat-name">カウンター</div>
+      <div class="seat-sub">1〜2名</div>
+    </div>
+    <div class="seat-option" onclick="selectSeat(this)">
+      <div class="seat-icon">🌿</div>
+      <div class="seat-name">個室</div>
+      <div class="seat-sub">4〜8名</div>
+    </div>
+  </div>
+
+  <div style="margin-top: 16px; font-size: 13px; color: var(--muted);">📝 ご要望（アレルギー・記念日など）</div>
+  <textarea class="notes-area" placeholder="例：誕生日サプライズをお願いしたい／小麦アレルギーあり"></textarea>
+
+  <div class="nav-btn-row">
+    <button class="btn-back" onclick="goStep(1)">← 戻る</button>
+    <button class="btn-next" onclick="goStep(3)">確認画面へ →</button>
+  </div>
+</div>
+
+<!-- Step 3: Confirm -->
+<div class="section" id="section3">
+  <div class="section-title">✅ 予約内容の確認</div>
+
+  <div class="confirm-card">
+    <div class="confirm-row">
+      <span class="confirm-label">日付</span>
+      <span class="confirm-value">2026/02/27（金）</span>
+    </div>
+    <div class="confirm-row">
+      <span class="confirm-label">時間</span>
+      <span class="confirm-value">19:00</span>
+    </div>
+    <div class="confirm-row">
+      <span class="confirm-label">人数</span>
+      <span class="confirm-value">2名</span>
+    </div>
+    <div class="confirm-row">
+      <span class="confirm-label">席タイプ</span>
+      <span class="confirm-value">テーブル席</span>
+    </div>
+    <div class="confirm-row">
+      <span class="confirm-label">ご要望</span>
+      <span class="confirm-value" style="font-family: inherit; font-size: 12px; color: var(--muted);">（なし）</span>
+    </div>
+  </div>
+
+  <div class="confirm-card" style="background: rgba(61,107,79,0.1); border-color: rgba(61,107,79,0.3);">
+    <div class="confirm-row" style="border: none; padding: 4px 0;">
+      <span style="font-size: 12px; color: #8FD4A2;">✓ ポイント付与予定：+50pt</span>
+      <span style="font-family: 'DM Mono', monospace; color: #8FD4A2; font-size: 12px;">来店後</span>
+    </div>
+  </div>
+
+  <div class="nav-btn-row">
+    <button class="btn-back" onclick="goStep(2)">← 戻る</button>
+    <button class="btn-confirm" onclick="confirmReservation()">🎋 予約を確定する</button>
+  </div>
+</div>
+
+<!-- Success -->
+<div class="success-screen" id="successScreen">
+  <div class="success-icon">🎉</div>
+  <div class="success-title">ご予約が完了しました</div>
+  <div class="reserve-id">RES-2027-0043</div>
+  <div class="success-sub">
+    2026年2月27日（金）19:00<br>
+    テーブル席 2名<br><br>
+    確認メールとLINE通知を送信しました。<br>
+    前日にリマインドメッセージをお届けします。
+  </div>
+  <div style="margin-top: 28px;">
+    <a href="prototype-home.html" style="color: var(--accent); font-size: 13px;">← ホームへ戻る</a>
+  </div>
+</div>
+
+<script>
+  let currentStep = 1;
+  let guestCount = 2;
+
+  function goStep(step) {
+    document.getElementById('section' + currentStep).classList.remove('active');
+    currentStep = step;
+    document.getElementById('section' + currentStep).classList.add('active');
+    updateStepBar();
+    window.scrollTo(0, 0);
+  }
+
+  function updateStepBar() {
+    for (let i = 1; i <= 3; i++) {
+      const dot = document.getElementById('step' + i + 'dot');
+      dot.classList.remove('active', 'done');
+      if (i < currentStep) dot.classList.add('done');
+      if (i === currentStep) dot.classList.add('active');
+    }
+  }
+
+  function selectDay(el) {
+    document.querySelectorAll('.cal-day').forEach(d => d.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function selectTime(el) {
+    if (el.classList.contains('unavailable')) return;
+    document.querySelectorAll('.time-slot').forEach(t => t.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function changeGuest(delta) {
+    guestCount = Math.max(1, Math.min(20, guestCount + delta));
+    document.getElementById('guestNum').textContent = guestCount;
+  }
+
+  function selectSeat(el) {
+    document.querySelectorAll('.seat-option').forEach(s => s.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function confirmReservation() {
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById('section' + i).classList.remove('active');
+      document.getElementById('section' + i).style.display = 'none';
+    }
+    document.getElementById('stepsBar').style.display = 'none';
+    document.getElementById('successScreen').style.display = 'block';
+  }
+</script>
+</body>
+</html>

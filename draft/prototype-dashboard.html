@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HANA KITCHEN - オーナーダッシュボード</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700&family=Shippori+Mincho:wght@400;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F5EFE0;
+    --dark: #0E0A04;
+    --panel: #161008;
+    --warm: #8B5E3C;
+    --accent: #C8853A;
+    --green: #3D6B4F;
+    --red: #C04B2D;
+    --blue: #3B5F8A;
+    --muted: #7A6B55;
+    --border: rgba(255,255,255,0.07);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--dark); color: var(--cream); font-family: 'Noto Serif JP', serif; min-height: 100vh; }
+
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .back-btn {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.06); border-radius: 50%;
+    border: none; color: var(--cream); cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    text-decoration: none;
+  }
+  .header-left h1 { font-family: 'Shippori Mincho', serif; font-size: 17px; letter-spacing: 0.08em; }
+  .header-right { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #4CAF50; box-shadow: 0 0 6px #4CAF50; animation: pulse 2s infinite; display: inline-block; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+
+  /* Date tabs */
+  .date-tabs {
+    display: flex; gap: 0;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+  }
+  .date-tab {
+    padding: 10px 16px; font-size: 12px; cursor: pointer;
+    color: var(--muted); border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    font-family: 'Noto Serif JP', serif;
+    border: none; background: none;
+  }
+  .date-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .content { padding: 16px 20px; }
+
+  /* KPI cards */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .kpi-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    position: relative; overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent);
+  }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-card.blue::before { background: var(--blue); }
+  .kpi-label { font-size: 10px; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; }
+  .kpi-value { font-family: 'DM Mono', monospace; font-size: 24px; margin-top: 5px; }
+  .kpi-change {
+    font-size: 10px; margin-top: 3px;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .kpi-change.up { color: #6FCF97; }
+  .kpi-change.down { color: #EB5757; }
+  .kpi-sub { font-size: 10px; color: var(--muted); margin-top: 6px; font-family: 'DM Mono', monospace; }
+
+  /* Full-width KPI */
+  .kpi-full {
+    background: linear-gradient(135deg, rgba(200,133,58,0.15), rgba(200,133,58,0.05));
+    border: 1px solid rgba(200,133,58,0.25);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .kpi-full-left .kpi-label { font-size: 11px; color: var(--muted); }
+  .kpi-full-left .kpi-value { font-family: 'DM Mono', monospace; font-size: 30px; color: var(--accent); margin-top: 4px; }
+  .kpi-full-right { text-align: right; }
+  .target-label { font-size: 10px; color: var(--muted); }
+  .target-value { font-family: 'DM Mono', monospace; font-size: 16px; color: var(--muted); margin-top: 2px; }
+  .progress-bar {
+    width: 120px; height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px; overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width 1s ease; }
+
+  /* Chart area */
+  .chart-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .chart-title { font-size: 13px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .chart-title span { color: var(--muted); font-size: 10px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 100px; }
+  .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .bar {
+    width: 100%; border-radius: 4px 4px 0 0;
+    background: rgba(200,133,58,0.4);
+    transition: height 0.6s ease;
+    min-height: 4px;
+    position: relative; cursor: pointer;
+  }
+  .bar.active { background: var(--accent); }
+  .bar:hover { opacity: 0.8; }
+  .bar-label { font-size: 8px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .bar-val { font-size: 7px; color: var(--accent); font-family: 'DM Mono', monospace; margin-top: 1px; }
+
+  /* Hourly chart */
+  .line-chart { position: relative; height: 80px; margin-bottom: 8px; }
+  .line-svg { width: 100%; height: 100%; }
+
+  /* Popular menu */
+  .popular-list { display: flex; flex-direction: column; gap: 8px; }
+  .popular-item {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 10px; padding: 10px 12px;
+    border: 1px solid var(--border);
+  }
+  .popular-rank {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px; font-weight: 700;
+    min-width: 24px; text-align: center;
+  }
+  .popular-rank.rank1 { color: #FFD700; }
+  .popular-rank.rank2 { color: #C0C0C0; }
+  .popular-rank.rank3 { color: #CD7F32; }
+  .popular-emoji { font-size: 22px; }
+  .popular-info { flex: 1; }
+  .popular-name { font-size: 13px; }
+  .popular-count { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .popular-bar {
+    width: 80px; height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px; overflow: hidden;
+  }
+  .popular-bar-fill { height: 100%; border-radius: 2px; background: var(--accent); }
+  .popular-sales { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); text-align: right; min-width: 60px; }
+
+  /* Alerts */
+  .alert-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .alert-item {
+    display: flex; align-items: center; gap: 10px;
+    border-radius: 10px; padding: 10px 12px;
+    font-size: 12px;
+    border: 1px solid;
+  }
+  .alert-item.warn { background: rgba(200,133,58,0.08); border-color: rgba(200,133,58,0.25); color: #E8B570; }
+  .alert-item.info { background: rgba(61,107,79,0.08); border-color: rgba(61,107,79,0.25); color: #8FD4A2; }
+  .alert-item.alert { background: rgba(192,75,45,0.08); border-color: rgba(192,75,45,0.25); color: #F4A78A; }
+  .alert-icon { font-size: 16px; }
+
+  /* Reservations today */
+  .res-list { display: flex; flex-direction: column; gap: 8px; }
+  .res-item {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 10px; padding: 10px 12px;
+    border: 1px solid var(--border);
+  }
+  .res-time { font-family: 'DM Mono', monospace; font-size: 14px; min-width: 48px; color: var(--accent); }
+  .res-info { flex: 1; }
+  .res-name { font-size: 13px; }
+  .res-detail { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .res-status {
+    font-size: 9px; padding: 3px 8px; border-radius: 20px;
+    border: 1px solid;
+  }
+  .res-status.confirmed { border-color: rgba(61,107,79,0.5); color: #8FD4A2; background: rgba(61,107,79,0.1); }
+  .res-status.pending { border-color: rgba(200,133,58,0.5); color: #E8B570; background: rgba(200,133,58,0.1); }
+
+  .section-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .section-title2 { font-size: 13px; letter-spacing: 0.05em; }
+  .section-link { font-size: 10px; color: var(--accent); cursor: pointer; }
+
+  .spacer { height: 30px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <a href="prototype-home.html" class="back-btn">←</a>
+    <h1>📊 オーナーダッシュボード</h1>
+  </div>
+  <div class="header-right">
+    <span class="live-dot"></span>
+    LIVE
+  </div>
+</div>
+
+<div class="date-tabs">
+  <button class="date-tab active" onclick="selectTab(this)">本日</button>
+  <button class="date-tab" onclick="selectTab(this)">昨日</button>
+  <button class="date-tab" onclick="selectTab(this)">今週</button>
+  <button class="date-tab" onclick="selectTab(this)">今月</button>
+  <button class="date-tab" onclick="selectTab(this)">前月比</button>
+</div>
+
+<div class="content">
+
+  <!-- Day target -->
+  <div class="kpi-full">
+    <div class="kpi-full-left">
+      <div class="kpi-label">本日の売上</div>
+      <div class="kpi-value">¥187,400</div>
+    </div>
+    <div class="kpi-full-right">
+      <div class="target-label">日次目標</div>
+      <div class="target-value">¥250,000</div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: 75%"></div>
+      </div>
+      <div style="font-size: 9px; color: var(--accent); margin-top: 3px; text-align: right;">達成率 75%</div>
+    </div>
+  </div>
+
+  <!-- KPI Grid -->
+  <div class="kpi-grid">
+    <div class="kpi-card green">
+      <div class="kpi-label">来客数</div>
+      <div class="kpi-value">84名</div>
+      <div class="kpi-change up">↑ +12名（前日比）</div>
+      <div class="kpi-sub">目標：100名</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">客単価</div>
+      <div class="kpi-value">¥2,231</div>
+      <div class="kpi-change up">↑ +¥180</div>
+      <div class="kpi-sub">目標：¥2,500</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">テーブル回転率</div>
+      <div class="kpi-value">2.8回</div>
+      <div class="kpi-change down">↓ −0.2回</div>
+      <div class="kpi-sub">目標：3.5回</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-label">リピーター率</div>
+      <div class="kpi-value">61%</div>
+      <div class="kpi-change up">↑ +5%</div>
+      <div class="kpi-sub">先週：56%</div>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div class="section-header">
+    <div class="section-title2">⚡ 要確認アラート</div>
+  </div>
+  <div class="alert-list">
+    <div class="alert-item alert">
+      <span class="alert-icon">🔴</span>
+      19:00 席の空き残2席 ─ 予約リストに3件待機中
+    </div>
+    <div class="alert-item warn">
+      <span class="alert-icon">⚠</span>
+      本日限定メニュー「鯛だし塩らーめん」残り4食
+    </div>
+    <div class="alert-item info">
+      <span class="alert-icon">🎉</span>
+      田中様（GOLD会員）本日来店予定 ─ 誕生日フラグあり
+    </div>
+  </div>
+
+  <!-- Hourly Sales Chart -->
+  <div class="chart-card" style="margin-top: 16px;">
+    <div class="chart-title">時間帯別売上 <span>本日（更新: 17:00）</span></div>
+    <div class="bar-chart" id="hourlyChart">
+      <div class="bar-group"><div class="bar" style="height:20px"></div><div class="bar-label">11</div></div>
+      <div class="bar-group"><div class="bar" style="height:55px"></div><div class="bar-label">12</div></div>
+      <div class="bar-group"><div class="bar" style="height:40px"></div><div class="bar-label">13</div></div>
+      <div class="bar-group"><div class="bar" style="height:15px"></div><div class="bar-label">14</div></div>
+      <div class="bar-group"><div class="bar" style="height:10px"></div><div class="bar-label">15</div></div>
+      <div class="bar-group"><div class="bar" style="height:18px"></div><div class="bar-label">16</div></div>
+      <div class="bar-group"><div class="bar active" style="height:72px"></div><div class="bar-label">17</div></div>
+      <div class="bar-group"><div class="bar" style="height:4px; opacity:0.3"></div><div class="bar-label">18</div></div>
+      <div class="bar-group"><div class="bar" style="height:4px; opacity:0.3"></div><div class="bar-label">19</div></div>
+      <div class="bar-group"><div class="bar" style="height:4px; opacity:0.3"></div><div class="bar-label">20</div></div>
+      <div class="bar-group"><div class="bar" style="height:4px; opacity:0.3"></div><div class="bar-label">21</div></div>
+    </div>
+  </div>
+
+  <!-- Popular Menu -->
+  <div class="chart-card">
+    <div class="chart-title">人気メニュー TOP5 <span>本日</span></div>
+    <div class="popular-list">
+      <div class="popular-item">
+        <div class="popular-rank rank1">1</div>
+        <div class="popular-emoji">🍱</div>
+        <div class="popular-info">
+          <div class="popular-name">本日の幕の内弁当</div>
+          <div class="popular-count">32食</div>
+          <div class="popular-bar"><div class="popular-bar-fill" style="width: 100%"></div></div>
+        </div>
+        <div class="popular-sales">¥40,960</div>
+      </div>
+      <div class="popular-item">
+        <div class="popular-rank rank2">2</div>
+        <div class="popular-emoji">🥩</div>
+        <div class="popular-info">
+          <div class="popular-name">黒毛和牛ステーキ定食</div>
+          <div class="popular-count">18食</div>
+          <div class="popular-bar"><div class="popular-bar-fill" style="width: 56%"></div></div>
+        </div>
+        <div class="popular-sales">¥44,640</div>
+      </div>
+      <div class="popular-item">
+        <div class="popular-rank rank3">3</div>
+        <div class="popular-emoji">🍜</div>
+        <div class="popular-info">
+          <div class="popular-name">鯛だし塩らーめん</div>
+          <div class="popular-count">16食</div>
+          <div class="popular-bar"><div class="popular-bar-fill" style="width: 50%"></div></div>
+        </div>
+        <div class="popular-sales">¥15,680</div>
+      </div>
+      <div class="popular-item">
+        <div class="popular-rank" style="color: var(--muted);">4</div>
+        <div class="popular-emoji">🍣</div>
+        <div class="popular-info">
+          <div class="popular-name">特選にぎり10貫</div>
+          <div class="popular-count">12食</div>
+          <div class="popular-bar"><div class="popular-bar-fill" style="width: 37%"></div></div>
+        </div>
+        <div class="popular-sales">¥23,760</div>
+      </div>
+      <div class="popular-item">
+        <div class="popular-rank" style="color: var(--muted);">5</div>
+        <div class="popular-emoji">🍛</div>
+        <div class="popular-info">
+          <div class="popular-name">スパイスカレー</div>
+          <div class="popular-count">10食</div>
+          <div class="popular-bar"><div class="popular-bar-fill" style="width: 31%"></div></div>
+        </div>
+        <div class="popular-sales">¥11,000</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Today's Reservations -->
+  <div class="section-header">
+    <div class="section-title2">📅 本日の予約一覧</div>
+    <div class="section-link">全件表示 →</div>
+  </div>
+  <div class="res-list">
+    <div class="res-item">
+      <div class="res-time">17:30</div>
+      <div class="res-info">
+        <div class="res-name">山田 太郎 様</div>
+        <div class="res-detail">4名 ／ テーブル席 ／ 誕生日あり 🎂</div>
+      </div>
+      <div class="res-status confirmed">確定</div>
+    </div>
+    <div class="res-item">
+      <div class="res-time">18:00</div>
+      <div class="res-info">
+        <div class="res-name">佐藤 花子 様</div>
+        <div class="res-detail">2名 ／ カウンター席</div>
+      </div>
+      <div class="res-status confirmed">確定</div>
+    </div>
+    <div class="res-item">
+      <div class="res-time">19:00</div>
+      <div class="res-info">
+        <div class="res-name">田中 一郎 様 🥇</div>
+        <div class="res-detail">2名 ／ テーブル席 ／ GOLD会員</div>
+      </div>
+      <div class="res-status confirmed">確定</div>
+    </div>
+    <div class="res-item">
+      <div class="res-time">19:00</div>
+      <div class="res-info">
+        <div class="res-name">鈴木 次郎 様</div>
+        <div class="res-detail">6名 ／ 座敷席</div>
+      </div>
+      <div class="res-status pending">連絡待ち</div>
+    </div>
+    <div class="res-item">
+      <div class="res-time">20:00</div>
+      <div class="res-info">
+        <div class="res-name">高橋 三郎 様</div>
+        <div class="res-detail">3名 ／ テーブル席</div>
+      </div>
+      <div class="res-status confirmed">確定</div>
+    </div>
+  </div>
+
+  <!-- SNS / Marketing KPI -->
+  <div class="chart-card" style="margin-top: 16px;">
+    <div class="chart-title">📣 マーケティング指標 <span>今週</span></div>
+    <div style="display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; text-align: center;">
+      <div>
+        <div style="font-size: 10px; color: var(--muted);">クーポン利用</div>
+        <div style="font-family: 'DM Mono', monospace; font-size: 20px; color: var(--accent); margin-top: 4px;">23件</div>
+        <div style="font-size: 9px; color: #6FCF97;">↑ +8件</div>
+      </div>
+      <div>
+        <div style="font-size: 10px; color: var(--muted);">SNS新規流入</div>
+        <div style="font-family: 'DM Mono', monospace; font-size: 20px; color: var(--accent); margin-top: 4px;">31名</div>
+        <div style="font-size: 9px; color: #6FCF97;">↑ +15名</div>
+      </div>
+      <div>
+        <div style="font-size: 10px; color: var(--muted);">ポイント還元</div>
+        <div style="font-family: 'DM Mono', monospace; font-size: 20px; color: var(--accent); margin-top: 4px;">¥9,200</div>
+        <div style="font-size: 9px; color: #EB5757;">↓ −¥800</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+</div>
+
+<script>
+  function selectTab(btn) {
+    document.querySelectorAll('.date-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>
